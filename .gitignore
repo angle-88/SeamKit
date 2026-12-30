@@ -1,0 +1,5 @@
+node_modules/
+.seam-test-*/
+.local/
+*.log
+.DS_Store

@@ -1,0 +1,6 @@
+Case overhead | BLOCKED | widest common gap 0 mm | requires 1100 mm
+Margin -1100 mm. Centre intervals (mm, inclusive): none.
+The underside of B_H is at Z=2049. It intersects the top of the reserved envelope by one millimetre. Widening the jambs alone will not help.
+Straight Y sweep, constant X, Z 0..2050 mm, contact allowed. Synthetic game collision proxies.
+Evidence: fixtures/overhead.obj sha256 282dbff02c11f2c330f0e0498be35666820fe7e9263414d997752aa1c09163c9
+Recheck: node portal.mjs evidence/fixtures/overhead.obj

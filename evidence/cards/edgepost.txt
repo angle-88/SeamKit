@@ -1,0 +1,6 @@
+Case edgepost | PASS | widest common gap 1150 mm | requires 1100 mm
+Margin 50 mm. Centre intervals (mm, inclusive): [[0,50]].
+Moving the same 50 mm post to the left edge leaves a contiguous 1150 mm lane. The removed width alone cannot predict traversability.
+Straight Y sweep, constant X, Z 0..2050 mm, contact allowed. Synthetic game collision proxies.
+Evidence: fixtures/edgepost.obj sha256 ebce0b94be880c63695d4b4ed4ff3337c2da9627f4840292da2591ef05b2ba9f
+Recheck: node portal.mjs evidence/fixtures/edgepost.obj

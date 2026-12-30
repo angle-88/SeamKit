@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>SeamKit · 门洞拼接检查 / Modular clearance</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f3ef;color:#152b31;font:15px/1.65 "Segoe UI","Microsoft YaHei",sans-serif}
+main{width:min(1100px,94%);margin:0 auto 38px}header,.flex{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #d2dbd5;padding:17px 0}button,input{font:inherit;cursor:pointer}button{background:#fff;color:inherit;border:1px solid #cbd6d2;border-radius:8px;padding:6px 12px}
+button:hover{border-color:#08745d}button[aria-pressed="true"]{background:#12493e;color:#fff;border-color:#12493e}
+small,.muted{color:#56716d;font-size:13px}header b{font:700 20px/1.5 Consolas,monospace;letter-spacing:.5px}
+h1{font-size:clamp(21px,3vw,30px);margin:18px 0 3px;line-height:1.3}
+p{margin:0 0 14px}nav{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}
+nav button{font-size:14px;flex:auto}#wrap{display:grid;grid-template-columns:minmax(0,1.92fr) minmax(265px,1fr);gap:14px}
+#chart{background:#102731;color:#eefbfc;border-radius:15px;padding:19px 18px 10px;align-self:stretch;display:flex;flex-direction:column;justify-content:space-evenly}
+#chart small{color:#b9d1db}#chart svg{width:100%;display:block}
+article{border-radius:15px;background:white;border:1px solid #dce4df;padding:18px}
+#badge{font-weight:700;border-radius:6px;padding:3px 9px;color:#a53813;background:#fff0e9}
+#badge.pass{background:#dcf8ea;color:#08654c}
+#gap{font:700 43px/1.35 Consolas,monospace;letter-spacing:-1px}
+.metric{margin-top:10px}.line{border-top:1px solid #e5eae6;padding:7px 0;font-size:14px}
+#range{margin-top:12px;border-top:1px solid #e5eae6;padding-top:12px}
+input[type=range]{width:100%;accent-color:#0a7863;display:block;margin:16px 0}
+#desc{margin:12px 0 0;padding:14px 17px;border-left:4px solid #11816c;background:#e0ece5;color:#133c33}
+details{border-bottom:1px solid #cbd6d2;padding:15px 1px;font-size:14px}summary{cursor:pointer;font-weight:600}code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;margin-top:10px;padding:12px;line-height:1.6;color:#203b44;font-size:13px}
+footer{font-size:13px;color:#59706d;margin-top:12px}
+@media(max-width:750px){#wrap{grid-template-columns:1fr}#chart{padding:10px 6px 4px}header{padding:9px 0}.metric{margin:0}nav{margin:11px 0}nav button{font-size:13px;padding:4px 7px}#chart .flex{padding:0 10px}#gap{font-size:32px}article{padding:12px 16px}.line{padding:4px 0}}
+</style></head>
+<body><main>
+<header><div><b>◩ SeamKit</b>　<small id="sub"></small></div><button id="lang">English</button></header>
+<h1 id="question"></h1><div class="muted" id="intro"></div>
+<nav id="tabs"></nav>
+<div id="wrap"><div id="chart">
+<div class="flex"><strong id="type"></strong><small id="legend"></small></div>
+<svg id="diagram" viewBox="0 0 700 355" role="img" aria-label="Overhead collision geometry, then the projected free intervals"></svg>
+</div>
+<article>
+<div class="flex"><span id="badge"></span><small id="case"></small></div>
+<div class="metric"><small id="width"></small><div><b id="gap"></b> mm</div></div>
+<div class="flex line"><span id="m1"></span> <b>1100 mm</b></div>
+<div class="flex line"><span id="m2"></span><b id="diff"></b></div>
+<div class="flex line"><span id="m3"></span><b id="lane"></b></div>
+<div id="range"><div class="flex"><label id="shiftLabel" for="shift"></label><strong id="delta"></strong></div>
+<input type="range" id="shift" min="-250" max="250" value="101" step="1">
+<div class="flex"><button id="down">−1 mm</button><button id="centre">0 mm</button><button id="up">+1 mm</button></div></div>
+<div id="info"></div>
+</article></div>
+<p id="desc" aria-live="polite"></p>
+<details><summary id="proof"></summary><code id="pin"></code></details>
+<footer id="limits"></footer>
+</main>
+<script>
+// Z up. Sweep a rigid, upright game proxy straight through Y at constant X.
+// Units and the test corridor are supplied by the fixture, never inferred from OBJ.
+
+
+
+
+const spec = Object.freeze({left:-1500,right:1500,width:1000,height:2000,pad:50,head:50});
+const quad=[[0,3,2,1],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]];
+const distinct=arr=>[...new Set(arr)].sort((a,b)=>a-b);
+const check=(test,msg)=>{if(!test)throw new Error(msg)};
+
+// Emit separate watertight boxes. A and B occupy opposite depth intervals.
+function wall(name,x,y,h=2250){
+  return [[name+'_L',-1500,x-600,y,y+180,0,h],
+          [name+'_R',x+600,1500,y,y+180,0,h],
+          [name+'_H',-1500,1500,y,y+180,h,2700]];
+}
+const cases={
+  offset101:[...wall('A',0,-180),...wall('B',101,0)],
+  offset100:[...wall('A',0,-180),...wall('B',100,0)],
+  left120:[...wall('A',0,-180),...wall('B',-120,0)],
+  overhead:[...wall('A',0,-180),...wall('B',0,0,2049)],
+  trimpost:[...wall('A',0,-180),...wall('B',0,0),['Trim',-25,25,-10,10,0,850]],
+  edgepost:[...wall('A',0,-180),...wall('B',0,0),['Trim',-600,-550,-10,10,0,850]],
+  twoways:[['West',-1500,-1250,-180,180,0,2700],['East',1250,1500,-180,180,0,2700],
+           ['Middle',-100,100,-180,180,0,2700]]
+};
+function corners(a,b,c,d,e,f){
+  return [e,f].flatMap(z=>[[a,c,z],[b,c,z],[b,d,z],[a,d,z]]);
+}
+function mesh(boxes){
+  const lines=['# SeamKit | Z up | 1 unit = 1 mm | game fixtures only'];
+  boxes.forEach(([name,...bounds],i)=>{
+    lines.push('o '+name,...corners(...bounds).map(p=>'v '+p.join(' ')),
+      ...quad.map(q=>'f '+q.map(j=>8*i+j+1).join(' ')));
+  });
+  return lines.join('\n')+'\n';
+}
+function parse(text){
+  const solids=[],names=new Set();
+  let object;
+  function finish(){
+    if(!object)return;
+    const {name,v,f}=object;
+    check(v.length===8&&f.length===6,name+' needs eight vertices and six quads');
+    const axes=[0,1,2].map(i=>distinct(v.map(p=>p[i])));
+    check(axes.every(a=>a.length===2)&&new Set(v.map(p=>p.join())).size===8,name+' is not an axis-aligned box');
+    const sides=new Set();
+    for(const face of f){
+      const points=face.map(j=>v[j]);
+      check(new Set(face).size===4&&points.every(Boolean),name+' has invalid indices');
+      const axis=[0,1,2].find(k=>points.every(p=>p[k]===points[0][k]));
+      check(axis!==undefined&&points.every((p,i)=>p.filter((n,k)=>n!==points[(i+1)%4][k]).length===1),name+' has an invalid quad');
+      sides.add(axis+':'+points[0][axis]);
+    }
+    check(sides.size===6,name+' has missing faces');
+    const [x,y,z]=axes;
+    check(y[0]>=-180&&y[1]<=180,name+' is outside sweep depth');
+    solids.push({name,x,y,z});
+  }
+  for(const raw of text.split(/\r?\n/)){
+    const line=raw.split('#')[0].trim();if(!line)continue;
+    const [op,...a]=line.split(/\s+/);
+    if(op==='o'){
+      finish();
+      check(a.length===1&&!names.has(a[0]),'Missing or repeated object name');
+      names.add(a[0]);object={name:a[0],v:[],f:[]};continue;
+    }
+    check(object&&(op==='v'||op==='f'),'Unsupported or misplaced OBJ record: '+op);
+    check(a.every(s=>/^-?\d+(?:\.0+)?$/.test(s)&&Math.abs(Number(s))<=1e7),'Whole millimetres and plain indices required');
+    if(op==='v'){check(a.length===3,'Expected XYZ');object.v.push(a.map(Number))}
+    else {check(a.length===4&&object.v.length===8,'Expected quad after vertices');object.f.push(a.map(s=>Number(s)-8*solids.length-1))}
+  }
+  finish();check(solids.length>0,'No solids');return solids;
+}
+
+function inspect(solids){
+  const {left,right,width,pad,height,head}=spec,half=width/2+pad;
+  const active=solids.filter(s=>s.z[1]>0&&s.z[0]<height+head&&s.x[1]>left&&s.x[0]<right)
+      .sort((a,b)=>a.x[0]-b.x[0]||b.x[1]-a.x[1]||(a.name<b.name?-1:1));
+  const gaps=[];
+  let cursor=left,before='limit';
+  function gap(stop,after){
+    if(stop>cursor)gaps.push({range:[cursor,stop],width:stop-cursor,edges:[before,after]});
+  }
+  for(const {x:[a,b],name} of active){
+    gap(Math.min(right,a),name);
+    if(b>cursor){cursor=b;before=name}
+    if(cursor>=right)break;
+  }
+  gap(right,'limit');
+  const lanes=gaps.filter(g=>g.width>=2*half).map(g=>[g.range[0]+half,g.range[1]-half]);
+  const best=Math.max(0,...gaps.map(g=>g.width));
+  return {status:lanes.length?'PASS':'BLOCKED',required:2*half,best,margin:best-2*half,lanes,gaps};
+}
+function diagnose(text){
+  try{return inspect(parse(text))}
+  catch(error){return {status:'UNSUPPORTED',reason:error.message}}
+}
+
+const pins={"sha256":"c81ffc82b4d870dcb5fce3763d36486daa867f47eb9bc8719675320a09ba5410","stateRoot":"sha256-9907b3d540d105c6827f08a4c0f9f9450d5f7d14359214a39395ff96a912ef76"},proofs={"offset101":{"why":"Two 1200 mm doors, B shifted +101. Their common opening is only 1099 mm. Move B left by one millimetre to reach the inclusive threshold in offset100.","sha256":"86485c8c4d189e4b4ad1337f01d02154f9ae484aafd0dd346eedae0d09b6833f","id":"qr_dd5e5224bf2945d2820268b2"},"offset100":{"why":"B shifted +100. The 1100 mm common aperture admits a unique centre at X=50. Both safety pads just touch. A PASS is not a guarantee at the world origin.","sha256":"340a398ffb392f9b4b217a7d7932ade6ba3133b863441978cce9af332c42e4b2","id":"qr_9a874e928fa24cd6819e3189"},"left120":{"why":"A negative shift is still displacement. Moving B left by 120 shortens the shared aperture by 120, even though both individual modules pass.","sha256":"0e50c68b1b775d5df94213027489712ead20941aca2e4cd6ed311e88dd80b922","id":"qr_3aab555813cf464da95e2339"},"overhead":{"why":"The underside of B_H is at Z=2049. It intersects the top of the reserved envelope by one millimetre. Widening the jambs alone will not help.","sha256":"282dbff02c11f2c330f0e0498be35666820fe7e9263414d997752aa1c09163c9","id":"qr_fa0cd0bdc8204d1589dfdf12"},"trimpost":{"why":"A central 50 mm post splits the opening into two 575 mm strips. Their sum is 1150, but neither strip is traversable. Do not add disjoint lanes.","sha256":"aa7a7b43f0001436e13c0adee00922738210512101622dff830e656bc13dc28f","id":"qr_a8956d95185f4dca9214d171"},"edgepost":{"why":"Moving the same 50 mm post to the left edge leaves a contiguous 1150 mm lane. The removed width alone cannot predict traversability.","sha256":"ebce0b94be880c63695d4b4ed4ff3337c2da9627f4840292da2591ef05b2ba9f","id":"qr_1e0f8d4454df478a84f2082c"},"twoways":{"why":"Two disjoint centre bands survive. Averaging their centres points straight at the pillar; choose a band before picking the path.","sha256":"5e35d0933b945e4b32a84a8b2b065bdd884a1e547d4ce93881dc937ff571e32c","id":"qr_16fef21df8664c7e8c2ad487"}};
+const $=id=>document.getElementById(id);
+const zh=['错开 101','错开 100','向左 120','过低的门楣','中间立柱','贴边立柱','双通道'];
+const en=['Offset 101','Offset 100','Left 120','Low lintel','Centre post','Side post','Twin lanes'];
+const explain=['两扇门各有 1200 mm 宽，错开后只剩 1099 mm 共用空间。点一下 −1 mm，观察通行结果。','现在刚好够宽。角色中心只能在 X = 50 mm，沿着世界原点直走仍会碰到预留边界。','向左偏移同样会损失净宽。不能仅凭每扇门的宽度来判断这条直线路径。','后门的门楣底面高 2049 mm，比所需的 2050 mm 少 1 mm。俯视图把挡住头部的门楣也算作障碍。','立柱两边各剩 575 mm，两边相加有 1150 mm，角色却无法拆开走。只能使用连续空间。','把同一根 50 mm 的立柱挪到左侧边缘，便得到一条连续的 1150 mm 通道。','两个可用的中心区间互不相连。不能把它们取平均，正中央恰好撞上柱子。'];
+let english=false,chosen=0;
+const pick=(a,b)=>english?b:a;
+const ids=Object.keys(cases);
+const set=(id,a,b)=>$(id).textContent=pick(a,b);
+function choose(index){chosen=index;if(index<3)$('shift').value=[101,100,-120][index];render()}
+const bar=(x,y,w,h,fill,stroke='none',opts='')=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+fill+'" stroke="'+stroke+'" '+opts+'/>';
+const label=(x,y,t,c='#c3d6e3',size=15,anchor='middle')=>'<text x="'+x+'" y="'+y+'" fill="'+c+'" font-family="Segoe UI,Microsoft YaHei,sans-serif" font-size="'+size+'" text-anchor="'+anchor+'">'+t+'</text>';
+const px=x=>350+x*.2;
+function render(){
+ const off=Number($('shift').value), live=chosen<3;
+ const i=live?[101,100,-120].indexOf(off):chosen, key=ids[i];
+ const shape=live?[...wall('A',0,-180),...wall('B',off,0)]:cases[key];
+ const solids=parse(mesh(shape)), r=inspect(solids), ok=r.status==='PASS';
+ const col=ok?'#67dfb6':'#ff996c';
+ for(const [j,b] of [...$('tabs').children].entries()){b.textContent=(english?en:zh)[j];b.setAttribute('aria-pressed',i===j)}
+ document.documentElement.lang=english?'en':'zh-CN';
+ set('lang','English','中文');set('sub','模块化场景 · 碰撞检查','Modular level design · Collision check');
+ set('question','两扇门单独都能过，拼起来呢？','Both doors fit. Does the join?');
+ set('intro','沿 Y 轴直走，角色宽 1000 mm、高 2000 mm。左右各预留 50 mm，头顶再留 50 mm。','Straight along Y. Body width 1000 mm, height 2000 mm. Add 50 mm at both sides and above.');
+ set('type','俯视图 · 沿 Y 轴前进','Top view · Travel along Y');set('legend','蓝色为墙体　金色为立柱','Blue walls · Gold posts');
+ set('width','最宽的连续通道','Widest continuous opening');set('m1','所需净宽','Required width');set('m2','净宽余量','Surplus');
+ set('shiftLabel','后门横向偏移','Move rear door');set('m3','中心 X 可取值（mm）','Centre X in mm');
+ set('badge',ok?'能直行':'无法直行',r.status);$('badge').className=ok?'pass':'';
+ $('case').textContent=key||pick('即时试算','Live calculation');$('gap').textContent=r.best;
+ $('lane').textContent=r.lanes.map(([a,b])=>a===b?String(a):a+'…'+b).join(' / ')||pick('无','none');
+ $('diff').textContent=(r.margin>0?'+':'')+r.margin+' mm';$('delta').textContent=off+' mm';
+ $('range').hidden=!live;$('down').disabled=off===-250;$('up').disabled=off===250;
+ $('info').textContent=live?'':pick('点击前三个案例，可手动调整门洞位置。','Select a door offset to adjust it.');$('info').className='muted';
+ $('desc').textContent=i<0?pick('即时计算：1200 − '+Math.abs(off)+' = '+r.best+' mm。仅七个预设案例有检索记录。','Live result: 1200 − '+Math.abs(off)+' = '+r.best+' mm. Only presets have recorded receipts.'):pick(explain[i],proofs[key].why);
+ set('proof','查看模型及 Knolo 核验信息','Inspect fixture and Knolo evidence');
+ $('pin').textContent=key?['evidence/fixtures/'+key+'.obj','OBJ SHA-256  '+proofs[key].sha256,'MCP query    "Case '+key+'"','Receipt      '+proofs[key].id,'Pack SHA-256 '+pins.sha256,'State root   '+pins.stateRoot,pick('核验的是检索结果和知识包是否一致。几何结论需用模型另行复算。','Receipt integrity covers retrieval. Recompute the geometry separately.')].join('\n'):pick('这个偏移值只在本页计算，没有对应的检索凭证。','This offset has no recorded receipt.');
+ set('limits','原创游戏碰撞盒示例。采用固定横坐标，预留边界允许刚好接触。不模拟转弯、动画、引擎误差或现实建筑通行安全。','Synthetic game proxies only. Fixed X and inclusive contact. No steering, animation, engine tolerance or real-world clearance assessment.');
+ let s='';
+ for(let k=-1500;k<=1500;k+=250){
+   s+=bar(px(k),37,1,267,'#24404a');
+   if(k%500===0)s+=label(px(k),26,k);
+ }
+ s+=label(676,26,'X');
+ for(let j=0;j<2;j++){
+   const y=j?143:53;
+   s+=bar(50,y,600,78,'#1c3844');
+   s+=label(24,y+45,j?'A':'B','#bdd7e6',18);
+ }
+ const best=r.gaps.find(g=>g.width===r.best);
+ if(best){const mid=(best.range[0]+best.range[1])/2;
+   s+=bar(px(mid-550),41,220,192,col+'1c',col,'stroke-dasharray="5 4" stroke-width="2"');
+   s+=bar(px(mid-500),130,200,74,col+'33',col);
+   s+=label(px(mid),174,'1000',col,19);
+   s+='<path d="M '+px(mid)+' 120v-46m-9 9l9 -9 9 9" fill="none" stroke="'+col+'" stroke-width="3"/>';
+ }
+ for(const obj of solids.filter(v=>v.z[0]<2050&&v.z[1]>0)){
+   const [a,b]=obj.x,[c,d]=obj.y,fill=obj.name==='Trim'||obj.name==='Middle'?'#ebb355':obj.name.endsWith('_H')?'#c66a4a':'#63879b';
+   s+=bar(px(a),d<0?143+(0-d)*.43:d===0?143:131-d*.43,.2*(b-a),Math.max(9,.43*(d-c))+(c<0&&d>0?12:0),fill,'#91b0c0');
+ }
+ s+=label(50,256,pick('两侧共用的连续空间','Shared openings'),'#c6dce0',16,'start');
+ s+=bar(50,269,600,32,'#38505c');
+ for(const g of r.gaps){
+   s+=bar(px(g.range[0]),269,.2*g.width,32,col);
+   if(g.width>=400)s+=label(px((g.range[0]+g.range[1])/2),291,g.width+' mm','#102731',16);
+ }
+ if(!r.gaps.length)s+=label(350,291,pick('上方受阻','Headroom blocked'),col,16);
+ for(const [a,b] of r.lanes)s+=bar(px(a)-1,307,Math.max(3,.2*(b-a)+2),12,col);
+ s+=label(350,343,pick('虚线 = 含预留的 1100 mm　·　下方短线 = 中心可选范围','Dashes: 1100 mm reserved width  /  Lower ticks: valid centres'),'#b6cdd2',15);
+ $('diagram').innerHTML=s
+}
+for(let i=0;i<ids.length;i++){let b=document.createElement('button');b.onclick=()=>choose(i);$('tabs').append(b)}
+$('shift').oninput=render;
+$('down').onclick=()=>{$('shift').stepDown();render()};
+$('up').onclick=()=>{$('shift').stepUp();render()};
+$('centre').onclick=()=>{$('shift').value=0; render()};
+$('lang').onclick=()=>{english=!english;render()};
+render()
+</script></body></html>

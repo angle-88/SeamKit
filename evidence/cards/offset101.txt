@@ -1,0 +1,6 @@
+Case offset101 | BLOCKED | widest common gap 1099 mm | requires 1100 mm
+Margin -1 mm. Centre intervals (mm, inclusive): none.
+Two 1200 mm doors, B shifted +101. Their common opening is only 1099 mm. Move B left by one millimetre to reach the inclusive threshold in offset100.
+Straight Y sweep, constant X, Z 0..2050 mm, contact allowed. Synthetic game collision proxies.
+Evidence: fixtures/offset101.obj sha256 86485c8c4d189e4b4ad1337f01d02154f9ae484aafd0dd346eedae0d09b6833f
+Recheck: node portal.mjs evidence/fixtures/offset101.obj

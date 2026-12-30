@@ -1,0 +1,6 @@
+Case left120 | BLOCKED | widest common gap 1080 mm | requires 1100 mm
+Margin -20 mm. Centre intervals (mm, inclusive): none.
+A negative shift is still displacement. Moving B left by 120 shortens the shared aperture by 120, even though both individual modules pass.
+Straight Y sweep, constant X, Z 0..2050 mm, contact allowed. Synthetic game collision proxies.
+Evidence: fixtures/left120.obj sha256 0e50c68b1b775d5df94213027489712ead20941aca2e4cd6ed311e88dd80b922
+Recheck: node portal.mjs evidence/fixtures/left120.obj

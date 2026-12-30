@@ -1,0 +1,6 @@
+Case trimpost | BLOCKED | widest common gap 575 mm | requires 1100 mm
+Margin -525 mm. Centre intervals (mm, inclusive): none.
+A central 50 mm post splits the opening into two 575 mm strips. Their sum is 1150, but neither strip is traversable. Do not add disjoint lanes.
+Straight Y sweep, constant X, Z 0..2050 mm, contact allowed. Synthetic game collision proxies.
+Evidence: fixtures/trimpost.obj sha256 aa7a7b43f0001436e13c0adee00922738210512101622dff830e656bc13dc28f
+Recheck: node portal.mjs evidence/fixtures/trimpost.obj

@@ -1,0 +1,13 @@
+{
+  "name":"seamkit",
+  "version":"1.0.0",
+  "private":true,
+  "type":"module",
+  "license":"Apache-2.0",
+  "engines":{"node":">=22"},
+  "scripts":{
+    "test":"node --test test.mjs && node replay.mjs && node build-view.mjs --check",
+    "record":"node replay.mjs --record && node build-view.mjs"
+  },
+  "dependencies":{"@knolo/cli":"6.2.11","@knolo/mcp":"0.2.4","@knolo/core":"6.2.4","@knolo/tools":"0.2.2"}
+}

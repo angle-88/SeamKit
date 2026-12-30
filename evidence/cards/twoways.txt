@@ -1,0 +1,6 @@
+Case twoways | PASS | widest common gap 1150 mm | requires 1100 mm
+Margin 50 mm. Centre intervals (mm, inclusive): [[-700,-650],[650,700]].
+Two disjoint centre bands survive. Averaging their centres points straight at the pillar; choose a band before picking the path.
+Straight Y sweep, constant X, Z 0..2050 mm, contact allowed. Synthetic game collision proxies.
+Evidence: fixtures/twoways.obj sha256 5e35d0933b945e4b32a84a8b2b065bdd884a1e547d4ce93881dc937ff571e32c
+Recheck: node portal.mjs evidence/fixtures/twoways.obj

@@ -1,0 +1,1 @@
+Seamkit scope | OBJ input is the restricted box dialect described in README. Reject ambiguous meshes rather than infer boxes from arbitrary geometry. Report UNSUPPORTED for unsupported records. An empty search result on this pack is not a clearance verdict. Validate novel geometry locally. A receipt can show what data was retrieved, not that an export or a game engine matches it.

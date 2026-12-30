@@ -1,0 +1,6 @@
+Case offset100 | PASS | widest common gap 1100 mm | requires 1100 mm
+Margin 0 mm. Centre intervals (mm, inclusive): [[50,50]].
+B shifted +100. The 1100 mm common aperture admits a unique centre at X=50. Both safety pads just touch. A PASS is not a guarantee at the world origin.
+Straight Y sweep, constant X, Z 0..2050 mm, contact allowed. Synthetic game collision proxies.
+Evidence: fixtures/offset100.obj sha256 340a398ffb392f9b4b217a7d7932ade6ba3133b863441978cce9af332c42e4b2
+Recheck: node portal.mjs evidence/fixtures/offset100.obj
